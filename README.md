@@ -4,7 +4,7 @@
 
 A clean, offline-first progress tracker for DSA interview prep — built for students targeting campus placements and technical interviews.
 
-**Live demo:** `https://YOUR-USERNAME.github.io/dsa-tracker` *(base URL `/dsa-tracker/` preserved for deployment compatibility)*
+**Live demo:** `https://tanejadaksh2007-cloud.github.io/dsa-tracker` *(base URL `/dsa-tracker/` preserved for deployment compatibility)*
 
 ## What it does
 
