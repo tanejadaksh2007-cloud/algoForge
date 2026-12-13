@@ -1,9 +1,10 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectTopicScore, selectTopicSolvedCount } from '../store/progressSlice';
 import { totalQuestions } from '../utils/scoring';
 
-export default function TopicCard({ topic }) {
+function TopicCard({ topic }) {
   const score = useSelector((state) => selectTopicScore(state, topic));
   const isMastered = score >= 80;
   const solved = useSelector((state) => selectTopicSolvedCount(state, topic));
@@ -31,3 +32,5 @@ export default function TopicCard({ topic }) {
     </Link>
   );
 }
+
+export default memo(TopicCard);

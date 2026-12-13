@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { getPaginationRange, getResultRangeText } from '../utils/paginationUtils';
 
 export { getPaginationRange, getResultRangeText };
 
-export default function Pagination({
+function Pagination({
   currentPage = 1,
   totalPages = 1,
   pageSize = 10,
@@ -104,3 +104,5 @@ export default function Pagination({
     </nav>
   );
 }
+
+export default memo(Pagination);

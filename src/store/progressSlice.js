@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, createSelector } from '@reduxjs/toolkit';
 import { TOPICS } from '../data.js';
 import { calcScore, solvedCount, overallStats } from '../utils/scoring.js';
 
@@ -58,8 +58,9 @@ export const selectTopicSolvedCount = (state, topic) => {
   return solvedCount(topic, state.progress.byTopic);
 };
 
-export const selectOverallStats = (state) => {
-  return overallStats(TOPICS, state.progress.byTopic);
-};
+export const selectOverallStats = createSelector(
+  [selectProgressState],
+  (byTopic) => overallStats(TOPICS, byTopic)
+);
 
 export default progressSlice.reducer;

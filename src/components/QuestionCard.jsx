@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectQuestionStatus, setQuestionStatus } from '../store/progressSlice';
 import { useToast } from '../context/ToastContext';
 
-export default function QuestionCard({ topicId, question, cardKey, isOpen, onToggle }) {
+function QuestionCard({ topicId, question, cardKey, isOpen, onToggle }) {
   const dispatch = useDispatch();
   const { toast } = useToast();
   const status = useSelector((state) => selectQuestionStatus(state, topicId, question.name));
@@ -149,3 +150,5 @@ export default function QuestionCard({ topicId, question, cardKey, isOpen, onTog
     </div>
   );
 }
+
+export default memo(QuestionCard);

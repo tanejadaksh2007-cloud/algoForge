@@ -1,5 +1,7 @@
-// Syllabus: JSX + props — receives data from parent via props
-export default function ProgressRing({ percent }) {
+import { memo } from 'react';
+
+// Memoized to avoid unnecessary SVG re-renders when parent state updates without changing percent
+function ProgressRing({ percent }) {
   const circumference = 2 * Math.PI * 19;
   const dash = `${(percent / 100) * circumference} ${circumference}`;
 
@@ -22,3 +24,5 @@ export default function ProgressRing({ percent }) {
     </div>
   );
 }
+
+export default memo(ProgressRing);

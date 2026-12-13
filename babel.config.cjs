@@ -1,0 +1,25 @@
+module.exports = {
+  presets: [
+    ['@babel/preset-env', { targets: { node: 'current' } }],
+    ['@babel/preset-react', { runtime: 'automatic' }],
+  ],
+  plugins: [
+    // Transform Vite's import.meta.env into process.env for Jest
+    function transformImportMetaEnv({ types: t }) {
+      return {
+        visitor: {
+          MemberExpression(path) {
+            if (
+              t.isMetaProperty(path.node.object) &&
+              t.isIdentifier(path.node.property, { name: 'env' })
+            ) {
+              path.replaceWith(
+                t.memberExpression(t.identifier('process'), t.identifier('env'))
+              );
+            }
+          },
+        },
+      };
+    },
+  ],
+};
