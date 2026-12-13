@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { FAANG_QUESTIONS, FAANG_COMPANIES } from '../data/faangQuestions';
 import { selectProgressState } from '../store/progressSlice';
@@ -15,9 +15,9 @@ export default function FaangPage() {
   const [sortBy, setSortBy] = useState('freq-desc');
   const [openCards, setOpenCards] = useState({});
 
-  function toggleCard(id) {
+  const toggleCard = useCallback((id) => {
     setOpenCards((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
+  }, []);
 
   // Calculate solved stats
   const stats = useMemo(() => {
@@ -237,7 +237,7 @@ export default function FaangPage() {
               key={q.id}
               question={q}
               isOpen={Boolean(openCards[q.id])}
-              onToggle={() => toggleCard(q.id)}
+              onToggle={toggleCard}
             />
           ))
         ) : (

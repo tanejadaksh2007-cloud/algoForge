@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { TOPICS } from '../data';
@@ -153,9 +153,9 @@ export default function ProblemExplorerPage() {
     }
   }
 
-  function toggleCard(key) {
+  const toggleCard = useCallback((key) => {
     setOpenCards((prev) => ({ ...prev, [key]: !prev[key] }));
-  }
+  }, []);
 
   function handleTopicChange(newTopicId) {
     setTopicId(newTopicId);
@@ -316,7 +316,7 @@ export default function ProblemExplorerPage() {
                     question={problem}
                     cardKey={cardKey}
                     isOpen={!!openCards[cardKey]}
-                    onToggle={() => toggleCard(cardKey)}
+                    onToggle={toggleCard}
                   />
                 );
               })}

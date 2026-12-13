@@ -16,7 +16,7 @@ function renderExplorer() {
   return render(
     <Provider store={store}>
       <ToastProvider>
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ProblemExplorerPage />
         </MemoryRouter>
       </ToastProvider>

@@ -28,7 +28,7 @@ function renderWithProviders(preloadedByTopic = {}) {
 
   return render(
     <Provider store={store}>
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <TopicCard topic={mockTopic} />
       </MemoryRouter>
     </Provider>

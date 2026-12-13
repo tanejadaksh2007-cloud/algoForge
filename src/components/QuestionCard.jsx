@@ -23,7 +23,7 @@ function QuestionCard({ topicId, question, cardKey, isOpen, onToggle }) {
   }
 
   return (
-    <div className={`q-card ${status}`} onClick={onToggle}>
+    <div className={`q-card ${status}`} onClick={() => onToggle?.(cardKey)}>
       <div className="q-row">
         <div className={`q-dot ${status}`} />
         <div className="q-name">

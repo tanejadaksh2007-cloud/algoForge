@@ -33,7 +33,10 @@ export default function App() {
       <AuthProvider>
         <ProgressProvider>
           <ToastProvider>
-            <BrowserRouter basename={import.meta.env.BASE_URL}>
+            <BrowserRouter
+            basename={import.meta.env.BASE_URL}
+            future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+          >
               <Suspense fallback={<PageLoader />}>
                 <Routes>
                   {/* Public-only authentication routes (redirect authenticated users away) */}

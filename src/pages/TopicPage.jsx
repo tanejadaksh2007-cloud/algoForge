@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { TOPICS } from '../data';
@@ -33,9 +33,9 @@ export default function TopicPage() {
   const next = TOPICS[topicIndex + 1];
   const barColor = score >= 80 ? 'var(--c-green)' : score >= 50 ? 'var(--c-amber)' : 'var(--c-red)';
 
-  function toggleCard(key) {
+  const toggleCard = useCallback((key) => {
     setOpenCards((prevOpen) => ({ ...prevOpen, [key]: !prevOpen[key] }));
-  }
+  }, []);
 
   return (
     <div className="topic-content" ref={topRef}>
@@ -96,7 +96,7 @@ export default function TopicPage() {
                   question={q}
                   cardKey={cardKey}
                   isOpen={!!openCards[cardKey]}
-                  onToggle={() => toggleCard(cardKey)}
+                  onToggle={toggleCard}
                 />
               );
             })}

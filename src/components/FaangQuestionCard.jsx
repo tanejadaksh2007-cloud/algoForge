@@ -1,9 +1,9 @@
-import React from 'react';
+import { memo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectQuestionStatus, setQuestionStatus } from '../store/progressSlice';
 import { useToast } from '../context/ToastContext';
 
-export default function FaangQuestionCard({ question, isOpen, onToggle }) {
+function FaangQuestionCard({ question, isOpen, onToggle }) {
   const dispatch = useDispatch();
   const { toast } = useToast();
   // Store progress under its topicId or 'faang'
@@ -24,7 +24,7 @@ export default function FaangQuestionCard({ question, isOpen, onToggle }) {
   }
 
   return (
-    <div className={`q-card faang-card ${status}`} onClick={onToggle}>
+    <div className={`q-card faang-card ${status}`} onClick={() => onToggle?.(question.id)}>
       <div className="q-row faang-card-row">
         <div className={`q-dot ${status}`} />
         
@@ -160,3 +160,5 @@ export default function FaangQuestionCard({ question, isOpen, onToggle }) {
     </div>
   );
 }
+
+export default memo(FaangQuestionCard);

@@ -1,6 +1,7 @@
+import { memo } from 'react';
 import { useDailyChallenge } from '../hooks/useDailyChallenge';
 
-export default function DailyChallengeCard() {
+function DailyChallengeCard() {
   const { challenge, isLoading, error, refetch } = useDailyChallenge();
 
   return (
@@ -110,3 +111,5 @@ export default function DailyChallengeCard() {
     </div>
   );
 }
+
+export default memo(DailyChallengeCard);
