@@ -99,7 +99,11 @@ export async function fetchDailyChallenge(signal) {
       message = 'Request timed out. The challenge service took too long to respond.';
     } else if (error.response) {
       // Server responded with 4xx / 5xx
-      message = `Server responded with status ${error.response.status}: ${error.response.statusText || 'Error'}`;
+      if (error.response.status === 429) {
+        message = 'Rate limit reached (429). The challenge API is temporarily busy — please wait a moment and retry.';
+      } else {
+        message = `Server responded with status ${error.response.status}: ${error.response.statusText || 'Error'}`;
+      }
     } else if (error.request) {
       // No response received (network failure, CORS blockage, or offline)
       message = 'Network error: Unable to reach the coding challenge service. Check your internet connection.';
