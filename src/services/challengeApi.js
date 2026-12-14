@@ -1,14 +1,16 @@
 import axios from 'axios';
 
-// Default endpoint for LeetCode Daily Challenge (CORS-enabled public API, no auth required)
-const DEFAULT_API_URL = 'https://alfa-leetcode-api.onrender.com/daily';
+// Same-origin serverless proxy (Vercel /api/daily & Vite dev middleware) avoids shared-API 429 rate limits
+const PRIMARY_API_URL = '/api/daily';
+// Fallback CORS-enabled public API (used on static hosts like GitHub Pages without serverless functions)
+const FALLBACK_API_URL = 'https://alfa-leetcode-api.onrender.com/daily';
 
-// Optional non-secret environment variable override (e.g. for custom proxies or staging)
-const API_URL = (import.meta.env && import.meta.env.VITE_CHALLENGE_API_URL) || DEFAULT_API_URL;
+// Optional non-secret environment variable override
+const CUSTOM_API_URL = import.meta.env && import.meta.env.VITE_CHALLENGE_API_URL;
 
 // Axios instance with default configuration and timeout
 const apiClient = axios.create({
-  timeout: 10000, // 10 second timeout
+  timeout: 10000,
   headers: {
     Accept: 'application/json',
   },
@@ -16,48 +18,55 @@ const apiClient = axios.create({
 
 /**
  * Normalizes raw API response into a consistent challenge model.
- * Handles missing or optional fields safely.
+ * Supports both flat API responses and nested LeetCode GraphQL payloads.
  */
 export function normalizeChallenge(data) {
-  if (!data || typeof data !== 'object') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('Received malformed response from challenge API.');
   }
 
-  // Extract title
+  const nested = data.question && typeof data.question === 'object' ? data.question : null;
+
   const title =
     data.questionTitle ||
     data.title ||
-    (data.question && data.question.title) ||
+    nested?.title ||
     'Daily Challenge';
 
-  // Extract difficulty (Easy, Medium, Hard)
-  const rawDifficulty =
-    data.difficulty ||
-    (data.question && data.question.difficulty) ||
-    '';
+  const rawDifficulty = data.difficulty || nested?.difficulty || '';
   const difficulty = rawDifficulty
     ? rawDifficulty.charAt(0).toUpperCase() + rawDifficulty.slice(1).toLowerCase()
     : 'Unknown';
 
-  // Extract problem URL
-  const url =
-    data.questionLink ||
-    data.link ||
-    (data.titleSlug ? `https://leetcode.com/problems/${data.titleSlug}/` : null);
+  const rawLink = data.questionLink || data.link;
+  const slug = data.titleSlug || nested?.titleSlug;
+  let url = null;
+  if (rawLink) {
+    url = rawLink.startsWith('/') ? `https://leetcode.com${rawLink}` : rawLink;
+  } else if (slug) {
+    url = `https://leetcode.com/problems/${slug}/`;
+  }
 
-  // Extract topic tags
+  const rawTopicTags = Array.isArray(data.topicTags)
+    ? data.topicTags
+    : Array.isArray(nested?.topicTags)
+      ? nested.topicTags
+      : null;
+
   let tags = [];
-  if (Array.isArray(data.topicTags)) {
-    tags = data.topicTags.map((tag) => (typeof tag === 'object' ? tag.name : tag)).filter(Boolean);
+  if (rawTopicTags) {
+    tags = rawTopicTags.map((tag) => (typeof tag === 'object' ? tag.name : tag)).filter(Boolean);
   } else if (Array.isArray(data.tags)) {
     tags = data.tags.filter(Boolean);
   }
 
-  // Extract date if provided
   const date = data.date || null;
-
-  // Extract question ID if provided
-  const questionId = data.questionFrontendId || data.questionId || null;
+  const questionId =
+    data.questionFrontendId ||
+    data.questionId ||
+    nested?.frontendQuestionId ||
+    nested?.questionFrontendId ||
+    null;
 
   return {
     id: questionId,
@@ -66,53 +75,54 @@ export function normalizeChallenge(data) {
     url,
     tags,
     date,
-    isPaidOnly: Boolean(data.isPaidOnly),
+    isPaidOnly: Boolean(data.isPaidOnly ?? nested?.isPaidOnly),
   };
+}
+
+function formatAxiosError(error) {
+  let message = "Unable to load today's coding challenge.";
+
+  if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
+    message = 'Request timed out. The challenge service took too long to respond.';
+  } else if (error.response) {
+    if (error.response.status === 429) {
+      message = 'Rate limit reached (429). The challenge API is temporarily busy — please wait a moment and retry.';
+    } else {
+      message = `Server responded with status ${error.response.status}: ${error.response.statusText || 'Error'}`;
+    }
+  } else if (error.request) {
+    message = 'Network error: Unable to reach the coding challenge service. Check your internet connection.';
+  } else if (error.message) {
+    message = error.message;
+  }
+
+  const err = new Error(message);
+  err.originalError = error;
+  return err;
 }
 
 /**
  * Fetches the daily coding challenge using Axios.
+ * Tries the same-origin /api/daily endpoint first, then falls back to the public API.
  * Accepts an optional AbortSignal for cancellation.
  */
 export async function fetchDailyChallenge(signal) {
-  try {
-    const response = await apiClient.get(API_URL, {
-      signal,
-    });
+  const endpoints = CUSTOM_API_URL ? [CUSTOM_API_URL] : [PRIMARY_API_URL, FALLBACK_API_URL];
+  let lastError = null;
 
-    if (!response.data) {
-      throw new Error('No data returned from coding challenge service.');
-    }
-
-    return normalizeChallenge(response.data);
-  } catch (error) {
-    // If the request was cancelled via AbortSignal, mark as canceled
-    if (axios.isCancel(error) || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
-      const cancelErr = new Error('Request was canceled');
-      cancelErr.isCanceled = true;
-      throw cancelErr;
-    }
-
-    let message = "Unable to load today's coding challenge.";
-
-    if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
-      message = 'Request timed out. The challenge service took too long to respond.';
-    } else if (error.response) {
-      // Server responded with 4xx / 5xx
-      if (error.response.status === 429) {
-        message = 'Rate limit reached (429). The challenge API is temporarily busy — please wait a moment and retry.';
-      } else {
-        message = `Server responded with status ${error.response.status}: ${error.response.statusText || 'Error'}`;
+  for (const endpoint of endpoints) {
+    try {
+      const response = await apiClient.get(endpoint, { signal });
+      return normalizeChallenge(response.data);
+    } catch (error) {
+      if (axios.isCancel(error) || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+        const cancelErr = new Error('Request was canceled');
+        cancelErr.isCanceled = true;
+        throw cancelErr;
       }
-    } else if (error.request) {
-      // No response received (network failure, CORS blockage, or offline)
-      message = 'Network error: Unable to reach the coding challenge service. Check your internet connection.';
-    } else if (error.message) {
-      message = error.message;
+      lastError = error;
     }
-
-    const err = new Error(message);
-    err.originalError = error;
-    throw err;
   }
+
+  throw formatAxiosError(lastError);
 }

@@ -23,6 +23,31 @@ describe('challengeApi.normalizeChallenge (Unit Tests)', () => {
     });
   });
 
+  test('normalizes nested GraphQL payload with relative link', () => {
+    const raw = {
+      date: '2026-12-14',
+      link: '/problems/count-fertile-pyramids-in-a-land/',
+      question: {
+        frontendQuestionId: '2088',
+        title: 'Count Fertile Pyramids in a Land',
+        titleSlug: 'count-fertile-pyramids-in-a-land',
+        difficulty: 'Hard',
+        isPaidOnly: false,
+        topicTags: [{ name: 'Array' }, { name: 'Dynamic Programming' }],
+      },
+    };
+
+    expect(normalizeChallenge(raw)).toEqual({
+      id: '2088',
+      title: 'Count Fertile Pyramids in a Land',
+      difficulty: 'Hard',
+      url: 'https://leetcode.com/problems/count-fertile-pyramids-in-a-land/',
+      tags: ['Array', 'Dynamic Programming'],
+      date: '2026-12-14',
+      isPaidOnly: false,
+    });
+  });
+
   test('falls back safely when optional fields are missing', () => {
     const raw = {
       title: 'Custom Problem',
@@ -43,6 +68,6 @@ describe('challengeApi.normalizeChallenge (Unit Tests)', () => {
 
   test('throws on malformed non-object payload', () => {
     expect(() => normalizeChallenge(null)).toThrow('Received malformed response from challenge API.');
-    expect(() => normalizeChallenge('invalid')).toThrow('Received malformed response from challenge API.');
+    expect(() => normalizeChallenge('<!doctype html>')).toThrow('Received malformed response from challenge API.');
   });
 });
